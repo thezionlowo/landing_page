@@ -1662,7 +1662,7 @@ export const CustomerAuthProvider: React.FC<{ children: React.ReactNode }> = ({ 
     if(typeof window!=='undefined')window.location.assign(`/subscribe?plan=${newPlan.toLowerCase()}`);
   };
 
-  // The dashboard only changes after the server has verified a Paystack receipt.
+  // The dashboard only changes after the server has verified a provider receipt.
   // This deliberately does not create a payment, order, or license in the browser.
   const recordVerifiedPayment = (receipt: {
     license_key: string;
@@ -1674,6 +1674,8 @@ export const CustomerAuthProvider: React.FC<{ children: React.ReactNode }> = ({ 
     currency?: 'NGN' | 'USD';
     amount?: number;
     price?: string;
+    provider?: 'paystack' | 'paddle';
+    invoice_number?: string;
     email?: string;
     license_id?: string;
   }) => {
@@ -1743,8 +1745,8 @@ export const CustomerAuthProvider: React.FC<{ children: React.ReactNode }> = ({ 
       currency,
       currencySymbol,
       amountNumber,
-      invoiceNumber: `PAYSTACK-${(receipt.payment_reference || idSuffix).slice(-10).toUpperCase()}`,
-      paymentMethod: 'Paystack',
+      invoiceNumber: receipt.invoice_number || `${receipt.provider === 'paddle' ? 'PADDLE' : 'PAYSTACK'}-${(receipt.payment_reference || idSuffix).slice(-10).toUpperCase()}`,
+      paymentMethod: receipt.provider === 'paddle' ? 'Paddle' : 'Paystack',
       billingName: `${customer.fullName} • ${customer.businessName}`,
       billingEmail: customer.email,
       items: [`ZAMERIA ${plan} Plan Subscription`, `License Key ${receipt.license_key}`],

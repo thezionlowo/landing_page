@@ -6,6 +6,19 @@ export const ZAMERIA_API_BASE = (configuredApiBase || 'https://scoreflip-go-hwsg
 
 export type ZameriaPlan = 'starter' | 'business';
 
+export interface PaddleCheckoutData {
+  transaction_id: string;
+  environment: 'sandbox' | 'production';
+  client_token: string;
+  success_url: string;
+}
+export interface CheckoutSession {
+  provider?: 'paystack' | 'paddle';
+  reference: string;
+  authorization_url?: string;
+  paddle?: PaddleCheckoutData;
+}
+
 export interface VerifiedCheckout {
   status?: string;
   license_id?: string;
@@ -20,6 +33,8 @@ export interface VerifiedCheckout {
   currency?: 'NGN' | 'USD';
   amount?: number;
   price?: string;
+  provider?: 'paystack' | 'paddle';
+  invoice_number?: string;
 }
 
 export async function startZameriaCheckout(input: {
@@ -31,7 +46,8 @@ export async function startZameriaCheckout(input: {
   country?: string;
   currency?: 'NGN' | 'USD';
   amount?: number;
-}): Promise<{ authorization_url: string; reference: string }> {
+  expectedProvider?: 'paystack' | 'paddle';
+}): Promise<CheckoutSession> {
   const storeUrl = normalizeCheckoutStoreUrl(input.storeUrl);
   const response = await fetch(`${ZAMERIA_API_BASE}/checkout`, {
     method: 'POST',
@@ -45,17 +61,41 @@ export async function startZameriaCheckout(input: {
       country: input.country,
       currency: input.currency,
       amount: input.amount,
+      ...(input.expectedProvider === 'paddle' ? { payment_provider: 'paddle' } : {}),
     }),
   });
 
   const data = await response.json().catch(() => ({}));
-  if (!response.ok || !data.authorization_url || !data.reference) {
+  if (!response.ok || !data.reference) {
     throw new Error(data.error || 'Unable to start secure checkout. Please try again.');
   }
   if (data.store_verified !== true) {
     throw new Error('Store verification is currently unavailable. Please try again later or contact support before paying.');
   }
+  if (input.expectedProvider && input.expectedProvider !== (data.provider || 'paystack')) throw new Error('Payment options changed. Reload checkout and review the payment terms before continuing.');
+  if (data.provider === 'paddle') return validatePaddleSession(data, new URL(input.callbackUrl).origin);
+  if (data.provider && data.provider !== 'paystack') throw new Error('Unsupported payment provider. Please contact support.');
+  const paymentUrl = new URL(data.authorization_url || '');
+  if (paymentUrl.protocol !== 'https:' || paymentUrl.username || paymentUrl.password) throw new Error('Invalid secure checkout URL. Please contact support.');
   return data;
+}
+
+export function validatePaddleSession(data: any, expectedOrigin: string): CheckoutSession {
+  const p = data?.paddle;
+  if (!/^zmr_[a-f0-9]{48}$/.test(data?.reference || '') || data?.store_verified !== true ||
+      !/^txn_[a-z0-9]{26}$/.test(p?.transaction_id || '') || !['sandbox', 'production'].includes(p?.environment) ||
+      typeof p?.client_token !== 'string' || typeof p?.success_url !== 'string' || !p.client_token.startsWith(p.environment === 'sandbox' ? 'test_' : 'live_')) throw new Error('Invalid Paddle checkout. Please contact support before paying.');
+  const success = new URL(p.success_url);
+  if (!['http:', 'https:'].includes(success.protocol) || success.username || success.password || success.hash || success.origin !== expectedOrigin || success.pathname !== '/payment/complete' || success.searchParams.get('reference') !== data.reference) throw new Error('Invalid payment return URL. Please contact support.');
+  return data;
+}
+
+export async function resumePaddleCheckout(transactionId: string): Promise<CheckoutSession> {
+  if (!/^txn_[a-z0-9]{26}$/.test(transactionId)) throw new Error('Invalid payment link.');
+  const response = await fetch(`${ZAMERIA_API_BASE}/checkout/paddle-session?transaction_id=${encodeURIComponent(transactionId)}`, { cache: 'no-store', signal: AbortSignal.timeout(12000) });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(data.error || 'Could not resume checkout. Contact support before paying again.');
+  return validatePaddleSession(data, window.location.origin);
 }
 
 export class CheckoutVerificationError extends Error {

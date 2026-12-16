@@ -23,6 +23,7 @@ const server = createServer(async (request, response) => {
 });
 await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
 const origin = `http://127.0.0.1:${server.address().port}`;
+const reference = 'zmr_' + 'a'.repeat(48);
 let browser;
 const results = [];
 const prices = {
@@ -33,7 +34,7 @@ const opposite = currency => currency === 'USD' ? 'NGN' : 'USD';
 const title = plan => plan === 'starter' ? 'Starter' : 'Business';
 function deferred() { let resolve; const promise = new Promise(done => { resolve = done; }); return { promise, resolve }; }
 
-async function fixture({ accountCurrency, detectedCurrency = 'NGN', delayAccount = false, delayGeo = false, invalidSession = false, mobile = false, receipt, pending = 0, verificationError, staleAccountResponse = false, checkoutError, checkoutResponse } = {}) {
+async function fixture({ accountCurrency, detectedCurrency = 'NGN', delayAccount = false, delayGeo = false, invalidSession = false, mobile = false, receipt, pending = 0, verificationError, staleAccountResponse = false, checkoutError, checkoutResponse, usdProvider = 'paystack', paddleError = false, paddleSubscription = false } = {}) {
   const context = await browser.newContext({ viewport: mobile ? { width: 390, height: 844 } : { width: 1280, height: 900 } });
   const accountGate = deferred(), geoGate = deferred(), staleGate = deferred(), staleStarted = deferred();
   const state = { sessions: 0, geoRequests: 0, payloads: [], errors: [], verifications: 0, receiptRequests: 0, addressUpdates: 0, authenticated: !!accountCurrency && !invalidSession };
@@ -53,6 +54,15 @@ async function fixture({ accountCurrency, detectedCurrency = 'NGN', delayAccount
   if (accountCurrency) await context.addInitScript(profile => localStorage.setItem('zameria_customer_session_v3', JSON.stringify(profile)), profile);
   await context.route('**/*', async route => {
     const request = route.request(), url = new URL(request.url());
+    if (url.pathname.endsWith('/zameria/checkout/options')) return route.fulfill({ json: {
+      usd: { provider: usdProvider, available: true, auto_renewal: usdProvider === 'paddle', tax_exclusive: usdProvider === 'paddle' },
+      ngn: { provider: 'paystack', available: true, auto_renewal: false, tax_exclusive: false },
+    } });
+    if (url.hostname === 'cdn.paddle.com') return route.fulfill({ contentType: 'application/javascript', body: `
+      window.Paddle = { Initialized: false, Environment: { set(value) { window.__paddleEnvironment = value; } },
+        Initialize(options) { this.Initialized = true; window.__paddleCallback = options.eventCallback; }, Update() {},
+        Checkout: { open(options) { window.__paddleOpened = options; ${paddleError ? "setTimeout(() => window.__paddleCallback({ name: 'checkout.error' }), 10);" : ''} }, close() { window.__paddleCallback({ name: 'checkout.closed' }); } }
+      }; window.PaddleBillingV1 = window.Paddle;` });
     if (url.pathname === '/api/pricing') {
       state.geoRequests++;
       if (delayGeo) await geoGate.promise;
@@ -67,6 +77,8 @@ async function fixture({ accountCurrency, detectedCurrency = 'NGN', delayAccount
       return route.fulfill({ json: receipt });
     }
     if (url.pathname.startsWith('/api/account/')) {
+      if (url.pathname === '/api/account/paddle/subscriptions') return route.fulfill({ json: { subscriptions: paddleSubscription ? [{ status: 'active', id: 'sub_fixture' }] : [] } });
+      if (url.pathname === '/api/account/paddle/portal') return route.fulfill({ json: { url: 'https://sandbox-customer-portal.paddle.com/fixture' } });
       if (url.pathname === '/api/account/receipt') {
         state.receiptRequests++;
         assert.equal(url.searchParams.get('reference'), receipt.payment_reference);
@@ -102,6 +114,7 @@ async function fixture({ accountCurrency, detectedCurrency = 'NGN', delayAccount
       state.payloads.push(request.postDataJSON());
       if (checkoutError) return route.fulfill({ status: 422, json: { error: checkoutError, code: 'store_verification_failed' } });
       if (checkoutResponse) return route.fulfill({ json: checkoutResponse });
+      if (usdProvider === 'paddle' && request.postDataJSON().currency === 'USD') return route.fulfill({ json: { provider: 'paddle', reference, store_verified: true, paddle: { transaction_id: 'txn_' + 't'.repeat(26), environment: 'sandbox', client_token: 'test_browser-public-fixture', success_url: origin + '/payment/complete?reference=' + reference } } });
       return route.fulfill({ status: 503, json: { error: 'QA intercepted checkout. No payment created.' } });
     }
     if (url.origin !== origin) return route.abort();
@@ -158,6 +171,38 @@ async function run(name, options, check) {
 }
 try {
   browser = await chromium.launch({ channel: 'chrome', ...(process.env.CHROME_EXECUTABLE_PATH ? { executablePath: process.env.CHROME_EXECUTABLE_PATH } : {}), headless: true });
+  for (const paddleError of [false, true]) {
+    await run(`Paddle annual USD checkout / ${paddleError ? 'SDK failure keeps form retryable' : 'verified transaction and tax disclosure'}`, { usdProvider: 'paddle', paddleError }, async test => {
+      const { page } = test;
+      await page.goto(origin + '/subscribe?plan=starter&country=US&currency=USD', { waitUntil: 'load' });
+      await page.getByText('Secure payment by Paddle.', { exact: false }).waitFor();
+      assert((await page.locator('.checkout-payment-note').innerText()).includes('Renews annually until canceled'));
+      assert((await page.locator('.site-checkout-selection').innerText()).includes('+ tax'));
+      await page.getByLabel('Business name', { exact: true }).fill('Paddle QA');
+      await page.getByLabel('Email address', { exact: true }).fill('paddle@example.invalid');
+      await page.getByLabel('WooCommerce store URL', { exact: true }).fill('shop.example.invalid');
+      await page.getByRole('button', { name: /Continue to checkout/ }).click();
+      await page.waitForFunction(() => !!window.__paddleOpened);
+      const opened = await page.evaluate(() => ({ opened: window.__paddleOpened, environment: window.__paddleEnvironment }));
+      assert.equal(opened.opened.transactionId, 'txn_' + 't'.repeat(26));
+      assert.equal(opened.environment, 'sandbox');
+      assert.equal(opened.opened.settings.allowLogout, false);
+      assert.equal(opened.opened.settings.showAddDiscounts, false);
+      assert.equal(test.state.payloads[0].payment_provider, 'paddle');
+      assert.equal(test.state.verifications, 0, 'Opening Paddle must not mark payment complete');
+      if (paddleError) await page.getByRole('alert').filter({ hasText: 'Payment could not be opened' }).waitFor();
+      else await page.evaluate(() => window.Paddle.Checkout.close());
+      await page.waitForFunction(() => !document.querySelector('button[type="submit"]').disabled);
+      assert.equal(await page.getByLabel('WooCommerce store URL', { exact: true }).inputValue(), 'https://shop.example.invalid');
+      assert.equal(new URL(page.url()).pathname, '/subscribe');
+    });
+  }
+  await run('Paddle subscription management is available to the signed-in customer', { accountCurrency: 'USD', paddleSubscription: true }, async test => {
+    await test.page.goto(origin + '/account?tab=billing', { waitUntil: 'load' });
+    await test.page.getByRole('button', { name: 'Manage subscription', exact: true }).waitFor();
+    assert((await test.page.locator('main').innerText()).includes('cancel future renewals'));
+    assert.equal(test.state.payloads.length, 0);
+  });
   for (const accountCurrency of [undefined, 'NGN', 'USD']) {
     for (const currency of ['USD', 'NGN']) {
       for (const plan of ['starter', 'business']) {
@@ -245,7 +290,6 @@ try {
       await test.page.waitForFunction(price => document.querySelector('.saas-plan-price')?.textContent.includes(price), prices[opposite(currency)].starter);
     });
   }
-  const reference = 'zmr_' + 'a'.repeat(48);
   const paidReceipt = (plan = 'starter', currency = 'USD', email = 'currency@example.invalid') => ({ status: 'active', payment_verified: true, license_id: reference, license_key: 'ZMR-QA-ANNUAL', payment_reference: reference, plan, currency, country: prices[currency].country, amount: prices[currency].amounts[plan], store_domain: 'currency.example.invalid', expires_at: new Date(Date.now() + 365 * 86400000).toISOString(), email, business_name: 'Paid Store' });
   for (const currency of ['USD', 'NGN']) for (const plan of ['starter', 'business']) {
     await run(`verified licence / ${plan} / ${currency}`, { accountCurrency: opposite(currency), receipt: paidReceipt(plan, currency), mobile: plan === 'business' }, async test => {

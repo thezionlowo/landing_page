@@ -9,7 +9,8 @@ import {
   Lock,
 } from "lucide-react";
 import { useRouter } from "../router/Router";
-import { startZameriaCheckout, ZameriaPlan } from "../lib/zameriaCheckout";
+import { startZameriaCheckout, resumePaddleCheckout, ZameriaPlan } from "../lib/zameriaCheckout";
+import { useCheckoutOptions } from '../services/checkoutOptions';
 import { useCustomerAuth } from "../context/CustomerAuthContext";
 
 import { useGeoPricing } from "../services/geoPricingService";
@@ -52,6 +53,20 @@ export const SubscribePage: React.FC = () => {
   const checkoutEmail = isAuthenticated && customer ? customer.email : email;
   const price = selected.displayPrice;
   const amount = selected.amount;
+  const { option: paymentOption, loading: loadingPaymentOptions } = useCheckoutOptions(currency);
+  const paddleTransactionId = params.get('_ptxn');
+
+  useEffect(() => {
+    if (!paddleTransactionId) return;
+    let active = true;
+    setSubmitting(true); setError('');
+    void resumePaddleCheckout(paddleTransactionId).then(async checkout => {
+      if (!active || !checkout.paddle) return;
+      const { openPaddleCheckout } = await import('../lib/paddleCheckout');
+      if (active) await openPaddleCheckout(checkout.paddle);
+    }).catch(reason => { if (active) setError(reason instanceof Error ? reason.message : 'Could not resume payment.'); }).finally(() => { if (active) setSubmitting(false); });
+    return () => { active = false; };
+  }, [paddleTransactionId]);
 
   const comparePlans = () => openComparison({
     country: pricing.isNigeria ? 'NG' : pricing.country,
@@ -77,6 +92,7 @@ export const SubscribePage: React.FC = () => {
         country: targetCountry,
         currency,
         amount,
+        expectedProvider: paymentOption.provider,
         callbackUrl: `${window.location.origin}/payment/complete`,
       });
       rememberCheckoutAccount(checkout.reference, checkoutEmail, businessName);
@@ -93,7 +109,11 @@ export const SubscribePage: React.FC = () => {
         }),
       );
       } catch {}
-      window.location.assign(checkout.authorization_url);
+      if (checkout.provider === 'paddle' && checkout.paddle) {
+        const { openPaddleCheckout } = await import('../lib/paddleCheckout');
+        await openPaddleCheckout(checkout.paddle);
+        setSubmitting(false);
+      } else if (checkout.authorization_url) window.location.assign(checkout.authorization_url);
     } catch (reason) {
       setError(
         reason instanceof Error ? reason.message : "Unable to start checkout.",
@@ -112,7 +132,7 @@ export const SubscribePage: React.FC = () => {
           <h1 id="checkout-heading">Checkout</h1>
           <p className="site-checkout-intro">A full year of ZAMERIA, connected to your store.</p>
           <div className="site-checkout-selection">
-            <div><strong>{selected.plan}</strong><span>{price}<small> / year</small></span></div>
+            <div><strong>{selected.plan}</strong><span>{price}<small> / year{paymentOption.tax_exclusive ? ' + tax' : ''}</small></span></div>
             <button type="button" onClick={comparePlans} aria-haspopup="dialog">Compare plans</button>
           </div>
           <ul className="checkout-includes"><li><Check size={15} />One WooCommerce store</li><li><Check size={15} />12 months of access</li><li><Check size={15} />{plan === 'starter' ? '500 products · 5 staff accounts' : 'Unlimited products and staff'}</li></ul>
@@ -122,8 +142,9 @@ export const SubscribePage: React.FC = () => {
             <label htmlFor="checkout-store">WooCommerce store URL<input id="checkout-store" required type="text" inputMode="url" autoComplete="url" autoCapitalize="none" spellCheck={false} placeholder="yourstore.com or https://yourstore.com" value={storeUrl} onChange={event => setStoreUrl(event.target.value)} disabled={submitting} /></label>
             <p className="checkout-licence-note">Your licence will be tied to this store domain and the email above. It activates after payment is verified. {isAuthenticated && 'You are checking out with your signed-in account.'}</p>
             {error && <p role="alert" className="site-auth-error">{error}</p>}
-            <button disabled={submitting || isRestoringSession} type="submit" className="hm-button"><Lock size={15} /><span>{submitting ? 'Checking your store…' : `Continue to checkout — ${price}`}</span><ArrowRight size={16} /></button>
-            <p className="checkout-payment-note"><Lock size={13} />Secure payment by Paystack. One annual payment; no automatic renewal.</p>
+            <button disabled={submitting || isRestoringSession || loadingPaymentOptions || !paymentOption.available} type="submit" className="hm-button"><Lock size={15} /><span>{submitting ? 'Preparing secure checkout…' : `Continue to checkout — ${price}${paymentOption.tax_exclusive ? ' + tax' : ''}`}</span><ArrowRight size={16} /></button>
+            <p className="checkout-payment-note"><Lock size={13} />{paymentOption.provider === 'paddle' ? 'Secure payment by Paddle. Renews annually until canceled. Applicable tax is added at checkout.' : 'Secure payment by Paystack. One annual payment; no automatic renewal.'}</p>
+            {!loadingPaymentOptions && !paymentOption.available && <p role="alert" className="site-auth-error">This payment option is not available yet. Please contact support.</p>}
           </form>
         </section>
       </main>
