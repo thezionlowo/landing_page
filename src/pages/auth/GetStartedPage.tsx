@@ -116,7 +116,7 @@ export const GetStartedPage: React.FC = () => {
   return <div className="site-auth-simple">
     <header><BrandMark /></header>
     <main>
-      <div className="site-auth-simple-heading"><h1>Create your account</h1><p>{purchaseHint.email ? 'Use your purchase email to manage your paid licence and store.' : 'Your seven-day trial starts when you connect your store.'}</p></div>
+      <div className="site-auth-simple-heading"><h1>Create your account</h1><p>{purchaseHint.email ? 'Use your purchase email to manage your paid licence and store.' : 'Your 14-day trial starts when you connect your store.'}</p></div>
       {error && <p className="site-auth-error" role="alert">{error}</p>}
       <form onSubmit={handleSubmit}>
         <label htmlFor="reg-store-name">Business name<input id="reg-store-name" required autoComplete="organization" placeholder="Your business" value={businessName} disabled={isLoading} onChange={e => { setBusinessName(e.target.value); setError(null); }} /></label>

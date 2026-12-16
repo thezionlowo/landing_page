@@ -13,7 +13,7 @@ const decode = (s: string) => s.replace(/&amp;/g, '&').replace(/&quot;/g, '"').r
 const publicRoutes = ['/', '/pricing', ...Object.keys(MARKETING_PAGES), ...Object.keys(POLICY_PAGES)];
 const privateRoutes = ['/login', '/get-started', '/forgot-password', '/subscribe', '/payment/complete', '/account'];
 const leadRoutes = ['/leadcapture1', '/leadcapture2'];
-const knownRoutes = new Set([...publicRoutes, ...privateRoutes, ...leadRoutes, ...Object.keys(PAGE_REDIRECTS)]);
+const knownRoutes = new Set([...publicRoutes, ...privateRoutes, ...leadRoutes, '/api/plugin/download', ...Object.keys(PAGE_REDIRECTS)]);
 const sitemap = fs.readFileSync(path.join(dist, 'sitemap.xml'), 'utf8');
 const locations = [...sitemap.matchAll(/<loc>(.*?)<\/loc>/g)].map(m => m[1]);
 assert.deepEqual([...locations].sort(), publicRoutes.map(route => SITE_ORIGIN + route).sort(), 'Sitemap must contain only the canonical public pages');

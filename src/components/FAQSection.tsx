@@ -16,7 +16,7 @@ const FAQ_ITEMS: FAQItem[] = [
   {
     question: 'How does the free trial work?',
     answer:
-      'You get a 7-day free trial with full access to test ZAMERIA. No payment or credit card is required to start your trial, and no license key is needed.',
+      'You get a 14-day free trial with full access to test ZAMERIA. No payment or credit card is required to start your trial, and no license key is needed.',
   },
   {
     question: 'Do I need WooCommerce?',
@@ -36,7 +36,7 @@ const FAQ_ITEMS: FAQItem[] = [
   {
     question: 'What happens when my trial ends?',
     answer:
-      'When your 7-day free trial ends, your account remains intact. Choose Starter at ₦200,000/year or Business at ₦350,000/year to continue using ZAMERIA. If you do not choose a plan, you will not be charged.',
+      'When your 14-day free trial ends, your account remains intact. Choose Starter at ₦200,000/year or Business at ₦350,000/year to continue using ZAMERIA. If you do not choose a plan, you will not be charged.',
   },
   {
     question: 'When do I receive a license?',
@@ -131,7 +131,7 @@ export const FAQSection: React.FC = () => {
                   width: '100%',
                 }}
               >
-                <span>Try It Free for 7 Days</span>
+                <span>Try It Free for 14 Days</span>
                 <ArrowRight size={14} />
               </a>
             </div>

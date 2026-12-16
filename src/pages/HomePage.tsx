@@ -50,7 +50,7 @@ function Setup() {
     [Users, 'Create your account', 'Create your account with your business name and email.'],
     [Plug, 'Connect WooCommerce', 'Install the WordPress plugin and connect your store.'],
     [Store, 'Open your point of sale', 'Sign in with your staff account, let products load and make your first sale.'],
-  ].map(([Icon, title, copy], i) => { const StepIcon = Icon as typeof Store; return <article key={String(title)}><div><span>0{i + 1}</span><StepIcon size={22} /></div><h3>{String(title)}</h3><p>{String(copy)}</p></article>; })}</div><p className="saas-setup-note"><ShieldCheck size={14} /> Your seven-day trial starts when your eligible store is activated. No card required.</p></div></section>;
+  ].map(([Icon, title, copy], i) => { const StepIcon = Icon as typeof Store; return <article key={String(title)}><div><span>0{i + 1}</span><StepIcon size={22} /></div><h3>{String(title)}</h3><p>{String(copy)}</p></article>; })}</div><p className="saas-setup-note"><ShieldCheck size={14} /> Your 14-day trial starts when your eligible store is activated. No card required.</p></div></section>;
 }
 
 
@@ -62,5 +62,5 @@ function FAQ() {
 }
 
 export function HomePage() {
-  return <div className="hm-home saas-landing"><a className="hm-skip-link" href="#main-content">Skip to content</a><SiteHeader /><main id="main-content"><Hero /><ConnectedRetail /><DeviceShowcase /><FeatureCards /><Industries /><Setup /><PricingSection /><FAQ /><section className="saas-final"><div className="saas-container"><span className="saas-eyebrow">YOUR BUSINESS. BETTER CONNECTED.</span><h2>Connect your store.<br />Start selling.</h2><p>Try full Business access for seven days.<br />No card required.</p><a className="saas-button saas-button-white" href="/get-started">Start your free trial <ArrowRight size={18} /></a></div></section></main><SiteFooter /></div>;
+  return <div className="hm-home saas-landing"><a className="hm-skip-link" href="#main-content">Skip to content</a><SiteHeader /><main id="main-content"><Hero /><ConnectedRetail /><DeviceShowcase /><FeatureCards /><Industries /><Setup /><PricingSection /><FAQ /><section className="saas-final"><div className="saas-container"><span className="saas-eyebrow">YOUR BUSINESS. BETTER CONNECTED.</span><h2>Connect your store.<br />Start selling.</h2><p>Try full Business access for 14 days.<br />No card required.</p><a className="saas-button saas-button-white" href="/get-started">Start your free trial <ArrowRight size={18} /></a></div></section></main><SiteFooter /></div>;
 }

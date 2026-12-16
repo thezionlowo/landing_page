@@ -98,7 +98,7 @@ export const Hero: React.FC = () => {
                 fontSize: '16px',
               }}
             >
-              <span>Start 7-Day Free Trial</span>
+              <span>Start 14-Day Free Trial</span>
               <ArrowRight size={17} />
             </a>
             <a
@@ -126,7 +126,7 @@ export const Hero: React.FC = () => {
               flexWrap: 'wrap',
             }}
           >
-            <span>✓ 7-day free trial</span>
+            <span>✓ 14-day free trial</span>
             <span>✓ No license required to start</span>
             <span>✓ No credit card required</span>
           </div>

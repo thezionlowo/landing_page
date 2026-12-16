@@ -6,7 +6,7 @@ export const HowItWorks: React.FC = () => {
     {
       num: '01',
       title: 'START YOUR FREE TRIAL',
-      desc: 'Create your account and start your 7-day free trial.',
+      desc: 'Create your account and start your 14-day free trial.',
       icon: UserPlus,
     },
     {
@@ -207,7 +207,7 @@ export const HowItWorks: React.FC = () => {
         >
           <ShieldCheck size={16} color="#16a34a" />
           <span style={{ fontSize: '13.5px', fontWeight: 600, color: 'var(--brand-navy)' }}>
-            Start your 7-day free trial. No pressure, no commitment.
+            Start your 14-day free trial. No pressure, no commitment.
           </span>
         </div>
 

@@ -167,7 +167,7 @@ export const GettingStarted: React.FC = () => {
         >
           <ShieldCheck size={18} color="#16a34a" />
           <span style={{ fontSize: '13.5px', fontWeight: 600, color: 'var(--brand-navy)' }}>
-            Start your 7-day free trial. No pressure, no commitment.
+            Start your 14-day free trial. No pressure, no commitment.
           </span>
         </div>
       </div>

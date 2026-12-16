@@ -261,6 +261,10 @@
   ],
   "rewrites": [
     {
+      "source": "/downloads/zameria.zip",
+      "destination": "/api/plugin/download"
+    },
+    {
       "source": "/pricing",
       "destination": "/pricing/index.html"
     },
@@ -418,5 +422,10 @@
     }
   ],
   "cleanUrls": true,
-  "trailingSlash": false
+  "trailingSlash": false,
+  "functions": {
+    "api/plugin/download.ts": {
+      "includeFiles": "public/downloads/zameria.zip"
+    }
+  }
 }

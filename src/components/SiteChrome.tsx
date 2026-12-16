@@ -151,7 +151,7 @@ export function SiteFooter() {
             >
               Open your POS <ArrowUpRight size={13} />
             </a>
-            <a href="/downloads/zameria.zip" download="zameria.zip">
+            <a href="/api/plugin/download">
               Download the plugin <ArrowDown size={13} />
             </a>
           </div>

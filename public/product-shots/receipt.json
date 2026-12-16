@@ -1,47 +1,47 @@
 {
-  "capturedAt": "2026-11-11T23:24:16.918Z",
+  "capturedAt": "2026-12-16T06:17:01.384Z",
   "source": "real isolated POS demo; no production requests",
-  "previewReceiptSha256": "cae8716a859f83ce3020850ef5c194e3290f299dc0569ccc8f2c261dafc871a1",
+  "previewReceiptSha256": "d449798f5b5eed7fd603b7069af24d9462084b6ca712eeb7a0f6d6d0807cffa5",
   "assets": {
     "desktop": {
       "file": "desktop.png",
       "screen": "dashboard",
       "width": 1156,
       "height": 830,
-      "bytes": 112902,
-      "sha256": "81949ab9ec95a19c4f944a7c6c7c79cf086c4575251014b30de7b3f95abb88b7"
+      "bytes": 112716,
+      "sha256": "74eb8369de57b1d1b1abea6c9e7e2b9180f4c0cd5757eac8760e258af5a17125"
     },
     "laptop": {
       "file": "laptop.png",
       "screen": "orders",
       "width": 1116,
       "height": 745,
-      "bytes": 105336,
-      "sha256": "c0a1345e6951a4cf5f3121f85861f44b652ef7631aa1d778aae9fa04177abdb2"
+      "bytes": 106351,
+      "sha256": "2f3c26ac32e557e467a1b958a88fb6aca65b949a39d93493c845da7533b9f8fb"
     },
     "tablet": {
       "file": "tablet.png",
       "screen": "products",
       "width": 956,
       "height": 738,
-      "bytes": 161087,
-      "sha256": "c1bf63db87c13fffe24d5892ba299580622f3fa2ec72a423b4de859937fbde4e"
+      "bytes": 161242,
+      "sha256": "3e47892089227f42880c724e36cf965a493275407e4f8af695c8f057d5d38a25"
     },
     "phone": {
       "file": "phone.png",
       "screen": "customers",
       "width": 466,
       "height": 922,
-      "bytes": 89114,
-      "sha256": "543e7fc4af26be3cc76c8f1990ae193edb9a7a7dbb6f4226e798ebfb96317221"
+      "bytes": 89089,
+      "sha256": "fc5ce6fb3c3ac3625ca14088cdf94b7654e3b9d06fe79304a37d5f596182a84a"
     },
     "workspace": {
       "file": "workspace.png",
       "screen": "sale",
       "width": 1440,
       "height": 900,
-      "bytes": 259802,
-      "sha256": "b4d490bfa8bca3401a275b8b47ec4892f28597c468a025f026b594fc039d8736"
+      "bytes": 259847,
+      "sha256": "b1fad960b918488cea8754448e64afe500c77ff93ebe7e6feb6e480c9fa4c9bf"
     }
   }
 }

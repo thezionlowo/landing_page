@@ -823,7 +823,7 @@ export const LeadCapture1Page: React.FC = () => {
                     window.scrollTo(0, 0);
                   }}
                 >
-                  <span>Start My 7-Day Free Trial</span>
+                  <span>Start My 14-Day Free Trial</span>
                   <svg className="z-btn-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                     <line x1="5" y1="12" x2="19" y2="12"></line>
                     <polyline points="12 5 19 12 12 19"></polyline>

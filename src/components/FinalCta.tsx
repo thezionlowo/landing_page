@@ -123,7 +123,7 @@ export const FinalCta: React.FC = () => {
                   marginTop: '6px',
                 }}
               >
-                <span>✓ 7-day free trial</span>
+                <span>✓ 14-day free trial</span>
                 <span>✓ No license required to start</span>
                 <span>✓ No credit card required</span>
                 <span>✓ 2-minute setup</span>

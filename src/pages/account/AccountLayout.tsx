@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { calculateTrialDaysRemaining, resolveSubscriptionState, useCustomerAuth, CustomerProfile } from '../../context/CustomerAuthContext';
 import { useRouter, AccountTab } from '../../router/Router';
 import { ROUTES } from '../../lib/routes';
@@ -78,7 +78,7 @@ const NAV_ITEMS: NavItem[] = [
 
 export const AccountLayout: React.FC = () => {
   const { customer, isAuthenticated, isRestoringSession, logout } = useCustomerAuth();
-  const { activeTab, setAccountTab, navigate } = useRouter();
+  const { activeTab, setAccountTab, navigate, search } = useRouter();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [userDropdownOpen, setUserDropdownOpen] = useState(false);
 
@@ -88,6 +88,17 @@ export const AccountLayout: React.FC = () => {
       navigate('/login');
     }
   }, [isRestoringSession, isAuthenticated, navigate]);
+
+  const downloadStarted = useRef(false);
+  useEffect(() => {
+    if (!downloadStarted.current && !isRestoringSession && isAuthenticated && new URLSearchParams(search).get('download') === 'plugin') {
+      downloadStarted.current = true;
+      window.history.replaceState({}, '', '/account');
+      window.location.assign('/api/plugin/download');
+    }
+  }, [isRestoringSession, isAuthenticated, search]);
+  const [clock, setClock] = useState(Date.now());
+  useEffect(() => { const timer = window.setInterval(() => setClock(Date.now()), 1000); return () => window.clearInterval(timer); }, []);
 
   if (!customer) {
     return (
@@ -122,7 +133,7 @@ export const AccountLayout: React.FC = () => {
   const subscriptionState = resolveSubscriptionState(customer);
   const isTrial = subscriptionState === 'trial_active';
   const isTrialNotStarted = subscriptionState === 'no_active_plan' && (customer.trial?.status === 'not_started' || customer.accountStatus === 'trial_not_started');
-  const daysLeft = calculateTrialDaysRemaining(customer);
+  const daysLeft = calculateTrialDaysRemaining(customer, clock);
   const isPaid = subscriptionState === 'paid_active';
 
   const rawPlanStr = String(
@@ -680,6 +691,8 @@ export const AccountLayout: React.FC = () => {
 
         {/* MAIN TAB CONTENT */}
         <main className="site-account-content" style={{ flex: 1, minWidth: 0 }}>
+          {(isTrial || subscriptionState === 'trial_expired') && <div className="site-account-notice" role="status"><p>{daysLeft > 0 ? `${daysLeft} ${daysLeft === 1 ? 'day' : 'days'} left in your free trial.` : 'Your free trial has expired.'}</p><a href="/pricing">Upgrade your account</a></div>}
+          <div className="site-account-actions"><a href="/api/plugin/download">Download WordPress plugin</a></div>
           {activeTab === 'overview' && <OverviewTab />}
           {activeTab === 'store' && <ConnectedStoreTab />}
           {(activeTab === 'billing' ||

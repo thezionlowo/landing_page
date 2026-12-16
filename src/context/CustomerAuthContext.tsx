@@ -333,7 +333,7 @@ export const checkPluginEntitlement = (profile: CustomerProfile | null, domain?:
       planName: 'None (Trial Eligible)',
       licenseRequired: false,
       activationCode: profile.trial?.activationCode || profile.activationCode,
-      message: 'Your ZAMERIA trial has not started yet. Enter your Trial Activation Code in your WooCommerce plugin to activate your 7-day trial.',
+      message: 'Your ZAMERIA trial has not started yet. Enter your Trial Activation Code in your WooCommerce plugin to activate your 14-day trial.',
     };
   }
 
@@ -348,7 +348,7 @@ export const checkPluginEntitlement = (profile: CustomerProfile | null, domain?:
       planName: 'Free Trial',
       licenseRequired: false,
       daysRemaining: daysLeft,
-      message: `7-Day Free Trial active (${daysLeft} day${daysLeft === 1 ? '' : 's'} remaining). No license key required.`,
+      message: `14-Day Free Trial active (${daysLeft} day${daysLeft === 1 ? '' : 's'} remaining). No license key required.`,
     };
   }
 
@@ -359,7 +359,7 @@ export const checkPluginEntitlement = (profile: CustomerProfile | null, domain?:
       status: 'trial_expired',
       planName: 'Free Trial',
       licenseRequired: false,
-      message: 'Your 7-day free trial has ended. Choose a paid plan to continue using ZAMERIA.',
+      message: 'Your 14-day free trial has ended. Choose a paid plan to continue using ZAMERIA.',
     };
   }
 
@@ -508,7 +508,7 @@ export const DEMO_TRIAL_CUSTOMER: CustomerProfile = {
   licenses: [], // NO LICENSE ASSIGNED!
 };
 
-// 1b. Active Trial Customer (STATE B: Plugin Verified, 7-Day Countdown Running)
+// 1b. Active Trial Customer (STATE B: Plugin Verified, 14-Day Countdown Running)
 export const DEMO_TRIAL_ACTIVE_CUSTOMER: CustomerProfile = {
   ...DEMO_TRIAL_CUSTOMER,
   accountStatus: 'trial_active',
@@ -1114,7 +1114,7 @@ export const CustomerAuthProvider: React.FC<{ children: React.ReactNode }> = ({ 
       const parsedTrialEnd = trialEnd ? new Date(trialEnd).getTime() : NaN;
       const trialDaysRemaining = activeTrialLicense
         ? Math.max(0, Number(activeTrialLicense.days_remaining) || (Number.isNaN(parsedTrialEnd) ? 0 : Math.ceil((parsedTrialEnd - Date.now()) / 86400000)))
-        : issuedTrialLicense ? 7 : 0;
+        : 0;
       const isGifted = giftedLicense(activePaidLicense);
       const giftedDetails = isGifted ? {plan: activePaidLicense.plan, expiresAt:activePaidLicense.expires_at, reason:activePaidLicense.gift_reason} as CustomerProfile['giftedDetails'] : undefined;
       const isPaid = Boolean(activePaidLicense) || isGifted;
@@ -1217,7 +1217,7 @@ export const CustomerAuthProvider: React.FC<{ children: React.ReactNode }> = ({ 
                 activationCode: trialCode || localMatch?.trial.activationCode || '',
                 startDate: activeTrialLicense?.activated_at || localMatch?.trial.startDate || null,
                 endDate: trialEnd || localMatch?.trial.endDate || null,
-                totalDays: 7,
+                totalDays: Math.max(1, Math.ceil((Date.parse(trialEnd || '') - Date.parse(activeTrialLicense?.activated_at || '')) / 86400000)) || 14,
                 daysRemaining: isTrialActive ? trialDaysRemaining : 0,
                 activatedStore: isTrialActive && isActuallyConnected ? { name: resolvedStoreName, url: resolvedStoreUrl } : null,
               },
@@ -1385,8 +1385,8 @@ export const CustomerAuthProvider: React.FC<{ children: React.ReactNode }> = ({ 
           activationCode,
           startDate: null,
           endDate: null,
-          totalDays: 7,
-          daysRemaining: 7,
+          totalDays: 14,
+          daysRemaining: 0,
           activatedStore: null,
         },
         connectedStore: {
@@ -1410,7 +1410,7 @@ export const CustomerAuthProvider: React.FC<{ children: React.ReactNode }> = ({ 
           renewsAt: null,
         },
         activationCode,
-        trialDaysRemaining: 7,
+        trialDaysRemaining: 0,
         trialEndsAt: '',
         plan: null,
         planPrice: 'None (Trial Eligible)',
@@ -1491,8 +1491,8 @@ export const CustomerAuthProvider: React.FC<{ children: React.ReactNode }> = ({ 
               activationCode: expectedCode,
               startDate: acc.trial?.startDate,
               endDate: acc.trial?.endDate,
-              totalDays: 7,
-              daysRemaining: acc.trial?.daysRemaining ?? 7,
+              totalDays: Math.max(1, Math.ceil((Date.parse(acc.trial.endDate) - Date.parse(acc.trial.startDate)) / 86400000)) || 14,
+              daysRemaining: Math.max(0, Math.ceil((Date.parse(acc.trial.endDate) - Date.now()) / 86400000)),
               activatedStore: acc.trial?.activatedStore,
             },
             connectedStore: {
@@ -1512,7 +1512,7 @@ export const CustomerAuthProvider: React.FC<{ children: React.ReactNode }> = ({ 
               startDate: acc.trial?.startDate,
               renewsAt: null,
             },
-            trialDaysRemaining: acc.trial?.daysRemaining ?? 7,
+            trialDaysRemaining: Math.max(0, Math.ceil((Date.parse(acc.trial.endDate) - Date.now()) / 86400000)),
             trialEndsAt: acc.trial?.endDate || '',
             plan: null,
             planPrice: 'Free Trial (₦0)',
@@ -1815,7 +1815,7 @@ export const CustomerAuthProvider: React.FC<{ children: React.ReactNode }> = ({ 
 
       case 'state_b_trial_active':
       case 'test2_active_trial': {
-        // State B: Plugin Verified, 7-Day Countdown Running, Store Connected, 0 licenses!
+        // State B: Plugin Verified, 14-Day Countdown Running, Store Connected, 0 licenses!
         persistSession(DEMO_TRIAL_ACTIVE_CUSTOMER);
         break;
       }
@@ -1831,7 +1831,7 @@ export const CustomerAuthProvider: React.FC<{ children: React.ReactNode }> = ({ 
             activationCode: 'ZAM-7F4K-92XP',
             startDate: 'September 5, 2026',
             endDate: 'September 12, 2026',
-            totalDays: 7,
+            totalDays: 14,
             daysRemaining: 0,
             activatedStore: {
               name: 'Lagos Skincare Lab',

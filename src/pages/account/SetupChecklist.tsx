@@ -36,7 +36,7 @@ export function SetupChecklist({ connected, hasPaidPlan = false, storeUrl, email
         <strong>{connected ? 'Plugin installed and store connected' : 'Install the plugin and connect your store'}</strong>
         <p>Download the ZIP, then go to Plugins → Add New → Upload Plugin in WordPress. Install and activate ZAMERIA, then log in with your existing account.</p>
         <div className="site-setup-actions">
-          <a href="/downloads/zameria.zip" download="zameria.zip">Download plugin</a>
+          <a href="/api/plugin/download">Download plugin</a>
           <button type="button" disabled={checking} onClick={check}>{checking ? 'Checking…' : 'Check connection'}</button>
         </div>
         <p role="status" className="site-setup-status">{message || (connected ? 'Store connection confirmed by ZAMERIA.' : 'Check after signing in to the plugin.')}</p>
@@ -51,6 +51,6 @@ export function SetupChecklist({ connected, hasPaidPlan = false, storeUrl, email
         <p>Wait for the first sync. Check your products and prices, then make a test sale.</p>
       </li>
     </ol>
-    <p className="site-setup-footnote">{hasPaidPlan ? 'Your account’s access is applied when you connect the plugin.' : 'Your eligible seven-day trial starts when the store connection is confirmed.'}</p>
+    <p className="site-setup-footnote">{hasPaidPlan ? 'Your account’s access is applied when you connect the plugin.' : 'Your eligible 14-day trial starts when the store connection is confirmed.'}</p>
   </section>;
 }

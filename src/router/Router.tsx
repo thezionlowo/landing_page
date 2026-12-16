@@ -154,6 +154,8 @@ export const RouterProvider: React.FC<{ children: React.ReactNode; initialPath?:
         href.startsWith('/') &&
         !href.startsWith('//') &&
         !href.startsWith('/#') &&
+        !href.startsWith('/api/') &&
+        !href.startsWith('/downloads/') &&
         !href.startsWith('mailto:') &&
         !href.startsWith('tel:') &&
         !anchor.hasAttribute('download');
