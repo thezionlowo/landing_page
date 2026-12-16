@@ -17,7 +17,7 @@ export function InteractiveWorkspace() {
     window.addEventListener('message', receive);
     return () => { active = false; window.removeEventListener('message', receive); };
   }, []);
-  return <div id="product" className="saas-pos-demo">
+  return <div className="saas-pos-demo">
     {!ready && <img className="saas-workspace-poster" src="/product-shots/workspace.png" width="1440" height="900" fetchPriority="high" alt="ZAMERIA point of sale with the sample store" />}
     <iframe ref={frame} style={{ opacity: ready ? 1 : 0 }} src="/product-preview/preview.html" title="Try ZAMERIA POS with a skincare demo store" sandbox="allow-scripts allow-same-origin allow-forms allow-downloads allow-modals allow-popups" allow="camera" />
   </div>;

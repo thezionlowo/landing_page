@@ -830,7 +830,7 @@ export const LeadCapture1Page: React.FC = () => {
                   </svg>
                 </button>
               </div>
-              <p className="z-micro">Free for 7 days &bull; No credit card required</p>
+              <p className="z-micro">Free for 14 days &bull; No credit card required</p>
             </section>
           </div>
         )}

@@ -1,5 +1,6 @@
-import { CheckoutHeader, CheckoutFooter } from '../components/CheckoutHeader';
+import { CheckoutHeader } from '../components/CheckoutHeader';
 import { rememberCheckoutAccount } from '../lib/checkoutAccount';
+import { normalizeCheckoutStoreUrl } from '../lib/checkoutStoreUrl';
 import React, { useState } from "react";
 import {
   ArrowRight,
@@ -66,11 +67,13 @@ export const SubscribePage: React.FC = () => {
     setError("");
     setSubmitting(true);
     try {
+      const normalizedStoreUrl = normalizeCheckoutStoreUrl(storeUrl);
+      setStoreUrl(normalizedStoreUrl);
       const checkout = await startZameriaCheckout({
         plan,
         email: checkoutEmail,
         businessName,
-        storeUrl,
+        storeUrl: normalizedStoreUrl,
         country: targetCountry,
         currency,
         amount,
@@ -82,7 +85,7 @@ export const SubscribePage: React.FC = () => {
         JSON.stringify({
           email: checkoutEmail,
           businessName,
-          storeUrl,
+          storeUrl: normalizedStoreUrl,
           reference: checkout.reference,
           country: targetCountry,
           currency,
@@ -116,16 +119,14 @@ export const SubscribePage: React.FC = () => {
           <form onSubmit={submit}>
             <label htmlFor="checkout-business">Business name<input id="checkout-business" required autoComplete="organization" value={businessName} onChange={event => setBusinessName(event.target.value)} placeholder="Your store name" disabled={submitting} /></label>
             <label htmlFor="checkout-email">Email address<input id="checkout-email" required type="email" autoComplete="email" value={checkoutEmail} readOnly={isAuthenticated} onChange={event => setEmail(event.target.value)} placeholder="name@business.com" disabled={submitting} /></label>
-            <label htmlFor="checkout-store">WooCommerce store URL<input id="checkout-store" required type="url" autoComplete="url" placeholder="https://yourstore.com" value={storeUrl} onChange={event => setStoreUrl(event.target.value)} disabled={submitting} /></label>
+            <label htmlFor="checkout-store">WooCommerce store URL<input id="checkout-store" required type="text" inputMode="url" autoComplete="url" autoCapitalize="none" spellCheck={false} placeholder="yourstore.com or https://yourstore.com" value={storeUrl} onChange={event => setStoreUrl(event.target.value)} disabled={submitting} /></label>
             <p className="checkout-licence-note">Your licence will be tied to this store domain and the email above. It activates after payment is verified. {isAuthenticated && 'You are checking out with your signed-in account.'}</p>
             {error && <p role="alert" className="site-auth-error">{error}</p>}
-            <button disabled={submitting || isRestoringSession} type="submit" className="hm-button"><Lock size={15} /><span>{submitting ? 'Opening checkout…' : `Continue to checkout — ${price}`}</span><ArrowRight size={16} /></button>
+            <button disabled={submitting || isRestoringSession} type="submit" className="hm-button"><Lock size={15} /><span>{submitting ? 'Checking your store…' : `Continue to checkout — ${price}`}</span><ArrowRight size={16} /></button>
             <p className="checkout-payment-note"><Lock size={13} />Secure payment by Paystack. One annual payment; no automatic renewal.</p>
-            <p className="checkout-policy-note">By continuing, you agree to the <a href="/terms">Terms</a>. Read our <a href="/privacy">Privacy</a> and <a href="/refunds">Refund Policy</a>.</p>
           </form>
         </section>
       </main>
-      <CheckoutFooter />
     </div>
   );
 };

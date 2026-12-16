@@ -1,3 +1,4 @@
+import { AuthStory } from '../../components/AuthStory';
 import React, { useEffect, useState } from 'react';
 import { useCustomerAuth } from '../../context/CustomerAuthContext';
 import { useRouter } from '../../router/Router';
@@ -32,8 +33,8 @@ export const ForgotPasswordPage: React.FC = () => {
     finally { setBusy(false); }
   };
   const input: React.CSSProperties = { width: '100%', boxSizing: 'border-box', border: "1px solid var(--site-line-strong)", borderRadius: "var(--site-radius)", padding: '12px', fontSize: 16, marginTop: 6 };
-  return <div className="site-auth-simple">
-    <header><BrandMark /></header>
+  return <div className="site-auth-simple zw-auth">
+    <header><BrandMark /></header><AuthStory />
     <main><section>
       <h1 style={{ fontSize: 26, color: "var(--site-ink)", marginBottom: 12 }}>{reset.token ? 'Choose your new password' : 'Reset your password'}</h1>
       <p style={{ color: "var(--site-muted)", lineHeight: 1.6 }}>{reset.token ? 'This recovery link expires after 30 minutes and can be used once.' : 'Enter your account email. We’ll send a reset link.'}</p>

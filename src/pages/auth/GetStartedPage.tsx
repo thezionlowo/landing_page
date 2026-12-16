@@ -1,3 +1,4 @@
+import { AuthStory } from '../../components/AuthStory';
 import React, { useState, useEffect } from 'react';
 import { Eye, EyeOff } from 'lucide-react';
 import { useCustomerAuth } from '../../context/CustomerAuthContext';
@@ -113,8 +114,8 @@ export const GetStartedPage: React.FC = () => {
     }
   };
 
-  return <div className="site-auth-simple">
-    <header><BrandMark /></header>
+  return <div className="site-auth-simple zw-auth">
+    <header><BrandMark /></header><AuthStory />
     <main>
       <div className="site-auth-simple-heading"><h1>Create your account</h1><p>{purchaseHint.email ? 'Use your purchase email to manage your paid licence and store.' : 'Your 14-day trial starts when you connect your store.'}</p></div>
       {error && <p className="site-auth-error" role="alert">{error}</p>}

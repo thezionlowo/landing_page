@@ -33,7 +33,7 @@ const opposite = currency => currency === 'USD' ? 'NGN' : 'USD';
 const title = plan => plan === 'starter' ? 'Starter' : 'Business';
 function deferred() { let resolve; const promise = new Promise(done => { resolve = done; }); return { promise, resolve }; }
 
-async function fixture({ accountCurrency, detectedCurrency = 'NGN', delayAccount = false, delayGeo = false, invalidSession = false, mobile = false, receipt, pending = 0, verificationError, staleAccountResponse = false } = {}) {
+async function fixture({ accountCurrency, detectedCurrency = 'NGN', delayAccount = false, delayGeo = false, invalidSession = false, mobile = false, receipt, pending = 0, verificationError, staleAccountResponse = false, checkoutError, checkoutResponse } = {}) {
   const context = await browser.newContext({ viewport: mobile ? { width: 390, height: 844 } : { width: 1280, height: 900 } });
   const accountGate = deferred(), geoGate = deferred(), staleGate = deferred(), staleStarted = deferred();
   const state = { sessions: 0, geoRequests: 0, payloads: [], errors: [], verifications: 0, receiptRequests: 0, addressUpdates: 0, authenticated: !!accountCurrency && !invalidSession };
@@ -100,6 +100,8 @@ async function fixture({ accountCurrency, detectedCurrency = 'NGN', delayAccount
     }
     if (url.pathname.endsWith('/zameria/checkout') && request.method() === 'POST') {
       state.payloads.push(request.postDataJSON());
+      if (checkoutError) return route.fulfill({ status: 422, json: { error: checkoutError, code: 'store_verification_failed' } });
+      if (checkoutResponse) return route.fulfill({ json: checkoutResponse });
       return route.fulfill({ status: 503, json: { error: 'QA intercepted checkout. No payment created.' } });
     }
     if (url.origin !== origin) return route.abort();
@@ -386,15 +388,40 @@ try {
     await test.page.getByLabel('Email address', { exact: true }).waitFor();
     assert.equal(await test.page.getByLabel('Email address', { exact: true }).inputValue(), 'buyer@example.invalid');
   });
-  await run('combined device images and interactive hero', {}, async test => {
+  await run('approved hero, trial action and homepage section navigation', {}, async test => {
     await test.page.goto(origin, { waitUntil: 'load' });
-    await test.page.locator('.saas-device-stage').scrollIntoViewIfNeeded();
-    assert.equal(await test.page.locator('.saas-device-stage iframe').count(), 0);
-    assert.equal(await test.page.locator('.saas-device-stage img').count(), 4);
-    await test.page.waitForFunction(() => [...document.querySelectorAll('.saas-device-stage img')].every(image => image.complete && image.naturalWidth > 0));
-    assert.equal(await test.page.locator('.saas-pos-demo iframe').count(), 1);
-    await test.page.waitForFunction(() => document.querySelector('.saas-pos-demo iframe')?.style.opacity === '1');
+    await test.page.getByRole('heading', { name: 'Your shop and website. One connected POS.', exact: true }).waitFor();
+    const hero = test.page.locator('.zw-hero');
+    assert.equal(await hero.getByRole('link', { name: /Start your 14-day trial/ }).getAttribute('href'), '/get-started');
+    assert.equal(await hero.getByRole('link', { name: /try.*pos/i }).count(), 0);
+    await test.page.waitForFunction(() => [...document.querySelectorAll('.zw-product-figure img')].every(image => image.complete && image.naturalWidth > 0));
+    for (const [label, id] of [['Product', 'product'], ['How it works', 'how-it-works'], ['Pricing', 'pricing']]) {
+      const link = test.page.getByRole('navigation', { name: 'Main navigation', exact: true }).getByRole('link', { name: label, exact: true });
+      assert.equal(await link.getAttribute('href'), '/#' + id);
+      await link.click();
+      await test.page.waitForFunction(id => location.hash === '#' + id, id);
+      assert.equal(await test.page.locator('#' + id).count(), 1);
+    }
   });
+  for (const legacyResponse of [false, true]) {
+    const message = 'We couldn’t confirm WooCommerce on this website. Check the address or contact support. No payment has been started.';
+    await run(`checkout blocks ${legacyResponse ? 'missing server verification' : 'unverified website'} and retains form`, legacyResponse ? { checkoutResponse: { authorization_url: 'https://checkout.example.invalid/blocked', reference: 'unverified-fixture' } } : { checkoutError: message }, async test => {
+      const { page } = test;
+      await page.goto(origin + '/subscribe?plan=starter&currency=USD&country=US', { waitUntil: 'load' });
+      await page.getByLabel('Business name', { exact: true }).fill('Store verification QA');
+      await page.getByLabel('Email address', { exact: true }).fill('verify@example.invalid');
+      await page.getByLabel('WooCommerce store URL', { exact: true }).fill('  shop.example.invalid/  ');
+      await page.getByRole('button', { name: /Continue to checkout/ }).click();
+      await page.getByRole('alert').filter({ hasText: legacyResponse ? 'Store verification is currently unavailable' : message }).waitFor();
+      assert.equal(await page.getByLabel('WooCommerce store URL', { exact: true }).inputValue(), 'https://shop.example.invalid');
+      assert.equal(await page.getByLabel('Business name', { exact: true }).inputValue(), 'Store verification QA');
+      assert.equal(await page.getByLabel('Email address', { exact: true }).inputValue(), 'verify@example.invalid');
+      assert(await page.getByRole('button', { name: /Continue to checkout/ }).isEnabled());
+      assert.equal(new URL(page.url()).pathname, '/subscribe', 'Unverified checkout must not redirect to payment');
+      assert.equal(test.state.payloads.length, 1);
+      assert.equal(test.state.payloads[0].store_url, 'https://shop.example.invalid');
+    });
+  }
   for (const mobile of [false, true]) {
     await run(`responsive checkout and public pages / ${mobile ? 'mobile' : 'desktop'}`, { mobile, receipt: paidReceipt('business') }, async test => {
       const { page } = test;
@@ -411,12 +438,12 @@ try {
         if (process.env.ZAMERIA_CHECKOUT_SCREENSHOTS) {
           await mkdir(process.env.ZAMERIA_CHECKOUT_SCREENSHOTS, { recursive: true });
           if (route === '/') {
-            await page.locator('.saas-device-stage').scrollIntoViewIfNeeded();
-            await page.waitForFunction(() => [...document.querySelectorAll('.saas-device-stage img')].every(image => image.complete && image.naturalWidth > 0));
+            await page.locator('.zw-product-figure').scrollIntoViewIfNeeded();
+            await page.waitForFunction(() => [...document.querySelectorAll('.zw-product-figure img')].every(image => image.complete && image.naturalWidth > 0));
           }
           const name = route.split('?')[0].replaceAll('/', '-') || '-home';
           await page.screenshot({ path: path.join(process.env.ZAMERIA_CHECKOUT_SCREENSHOTS, `${mobile ? 'mobile' : 'desktop'}${name}.png`), fullPage: true });
-          if (route === '/') await page.locator('.saas-device-stage').screenshot({ path: path.join(process.env.ZAMERIA_CHECKOUT_SCREENSHOTS, `${mobile ? 'mobile' : 'desktop'}-devices.png`) });
+          if (route === '/') await page.locator('.zw-product-figure').screenshot({ path: path.join(process.env.ZAMERIA_CHECKOUT_SCREENSHOTS, `${mobile ? 'mobile' : 'desktop'}-hero.png`) });
         }
       }
     });

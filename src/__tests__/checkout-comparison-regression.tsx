@@ -8,8 +8,29 @@ import { CustomerAuthProvider } from '../context/CustomerAuthContext';
 import { RouterProvider } from '../router/Router';
 import { PlanComparisonProvider, PlanComparisonDialog } from '../components/PlanComparison';
 import { SubscribePage } from '../pages/SubscribePage';
+import { normalizeCheckoutStoreUrl } from '../lib/checkoutStoreUrl';
 
 async function run() {
+  for (const [input, expected] of [
+    ['shop.example.com', 'https://shop.example.com'],
+    [' www.Example.com/ ', 'https://www.example.com'],
+    ['https://shop.example.com/', 'https://shop.example.com'],
+    ['http://shop.example.com', 'http://shop.example.com'],
+  ]) {
+    assert.equal(normalizeCheckoutStoreUrl(input), expected);
+    let payload: any;
+    globalThis.fetch = async (_url, init) => {
+      payload = JSON.parse(String(init?.body));
+      return new Response(JSON.stringify({ authorization_url: 'https://checkout.example.invalid/test', reference: 'url-test', store_verified: true }));
+    };
+    await startZameriaCheckout({ plan: 'starter', email: 'qa@example.invalid', businessName: 'QA', storeUrl: input, callbackUrl: 'http://localhost/payment/complete' });
+    assert.equal(payload.store_url, expected, 'Checkout submits the normalized store URL');
+  }
+  globalThis.fetch = async () => { throw new Error('Invalid URL must not reach checkout'); };
+  for (const input of ['', '   ', 'not-a-url', 'my store.com', 'https://', 'ftp://shop.example.com', 'https://user:pass@shop.example.com', 'https://shop.example.com/wp-admin', 'shop.example.com/shop', 'shop.example.com?redirect=x', 'shop.example.com/#admin']) {
+    assert.throws(() => normalizeCheckoutStoreUrl(input), /store URL|main URL/);
+    await assert.rejects(startZameriaCheckout({ plan: 'starter', email: 'qa@example.invalid', businessName: 'QA', storeUrl: input, callbackUrl: 'http://localhost/payment/complete' }), /store URL|main URL/);
+  }
   // Explicit regional choices survive navigation and override a different detected region.
   for (const [country, currency, starter, business, fallback] of [
     ['NG', 'NGN', 200000, 350000, INTERNATIONAL_PRICING],
@@ -30,12 +51,14 @@ async function run() {
       assert(!html.includes('<select'), 'A selected plan must not require another selection step');
       assert(!html.includes('A little less admin'));
       assert(html.includes('Compare plans'));
+      assert(html.includes('inputMode="url"'));
+      assert(!html.includes('id="checkout-store" required="" type="url"'), 'Bare domains must reach normalization instead of native URL rejection');
       if (plan === 'starter') assert(html.includes('500 products · 5 staff accounts'));
 
       let submitted: Record<string, unknown> | undefined;
       globalThis.fetch = async (_url, init) => {
         submitted = JSON.parse(String(init?.body));
-        return new Response(JSON.stringify({ authorization_url: 'https://checkout.example.invalid/test', reference: 'test-reference' }), { status: 200 });
+        return new Response(JSON.stringify({ authorization_url: 'https://checkout.example.invalid/test', reference: 'test-reference', store_verified: true }), { status: 200 });
       };
       const result = await startZameriaCheckout({ plan, amount, currency, country: restored.country, email: 'demo@example.invalid', businessName: 'Demo Shop', storeUrl: 'https://shop.example.invalid', callbackUrl: 'http://localhost/payment/complete' });
       assert.equal(submitted?.plan, plan);
@@ -82,6 +105,14 @@ async function run() {
   assert.equal(checkoutPricing({ country: 'Nigeria' }, null, null, INTERNATIONAL_PRICING).currency, 'NGN');
   assert.equal(checkoutPricing({ currency: 'USD' }, null, null, NIGERIA_PRICING).currency, 'USD');
   assert.equal(checkoutPricing({ billingAddress: { country: 'GB' } }, null, null, NIGERIA_PRICING).currency, 'USD');
+  const validInput = { plan: 'starter' as const, email: 'demo@example.invalid', businessName: 'Demo', storeUrl: 'https://shop.example.invalid', callbackUrl: 'http://localhost/payment/complete' };
+  // Older backends cannot bypass the new gate by returning only a payment URL.
+  for (const store_verified of [undefined, false, 'true']) {
+    globalThis.fetch = async () => new Response(JSON.stringify({ authorization_url: 'https://checkout.example.invalid/test', reference: 'unverified', store_verified }));
+    await assert.rejects(startZameriaCheckout(validInput), /Store verification is currently unavailable/);
+  }
+  globalThis.fetch = async () => new Response(JSON.stringify({ error: 'We couldn’t verify WooCommerce. No payment has been started.', code: 'store_verification_failed' }), { status: 422 });
+  await assert.rejects(startZameriaCheckout(validInput), /couldn’t verify WooCommerce/);
   globalThis.fetch = async () => new Response(JSON.stringify({ error: 'Checkout unavailable' }), { status: 503 });
   await assert.rejects(startZameriaCheckout({ plan: 'starter', email: 'demo@example.invalid', businessName: 'Demo', storeUrl: 'https://shop.example.invalid', callbackUrl: 'http://localhost/payment/complete' }), /Checkout unavailable/);
   console.log('Checkout comparison passed: NGN/USD × both plans, explicit quotes across account restoration, saved-region fallback, minimal forms, comparison choices, payment payloads and errors. No real payment was initiated.');

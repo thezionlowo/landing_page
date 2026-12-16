@@ -1,3 +1,5 @@
+import { normalizeCheckoutStoreUrl } from './checkoutStoreUrl';
+
 const configuredApiBase = (import.meta as any).env?.VITE_ZAMERIA_API_URL as string | undefined;
 
 export const ZAMERIA_API_BASE = (configuredApiBase || 'https://scoreflip-go-hwsgspeycq-uc.a.run.app/api/v1/zameria').replace(/\/$/, '');
@@ -30,6 +32,7 @@ export async function startZameriaCheckout(input: {
   currency?: 'NGN' | 'USD';
   amount?: number;
 }): Promise<{ authorization_url: string; reference: string }> {
+  const storeUrl = normalizeCheckoutStoreUrl(input.storeUrl);
   const response = await fetch(`${ZAMERIA_API_BASE}/checkout`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -37,7 +40,7 @@ export async function startZameriaCheckout(input: {
       plan: input.plan,
       email: input.email,
       business_name: input.businessName,
-      store_url: input.storeUrl,
+      store_url: storeUrl,
       callback_url: input.callbackUrl,
       country: input.country,
       currency: input.currency,
@@ -48,6 +51,9 @@ export async function startZameriaCheckout(input: {
   const data = await response.json().catch(() => ({}));
   if (!response.ok || !data.authorization_url || !data.reference) {
     throw new Error(data.error || 'Unable to start secure checkout. Please try again.');
+  }
+  if (data.store_verified !== true) {
+    throw new Error('Store verification is currently unavailable. Please try again later or contact support before paying.');
   }
   return data;
 }

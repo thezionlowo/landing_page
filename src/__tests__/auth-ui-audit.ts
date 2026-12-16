@@ -19,7 +19,7 @@ for (const [Component, path, expectedInputs] of [[LoginPage, '/login', 2], [GetS
   assert(!form.includes('<img'), `${path}: no repeated logo inside form`);
   assert(/<button[^>]*type="submit"/.test(form), `${path}: real form submit button`);
   assert(/type="email"[^>]*required|type="email"[^>]*autoComplete="email"[^>]*required/.test(form), `${path}: required email field`);
-  assert(html.includes('class="site-auth-simple"'), `${path}: shared card layout`);
+  assert(/class="[^"]*\bsite-auth-simple\b[^"]*"/.test(html), `${path}: shared account-form layout`);
 }
 const login = render(LoginPage, '/login');
 assert(login.includes('autoComplete="current-password"'));

@@ -1,3 +1,4 @@
+import { AuthStory } from '../../components/AuthStory';
 import React, { useState, useEffect } from 'react';
 import { Eye, EyeOff } from 'lucide-react';
 import { useCustomerAuth } from '../../context/CustomerAuthContext';
@@ -48,8 +49,8 @@ export const LoginPage: React.FC = () => {
     }
   };
 
-  return <div className="site-auth-simple">
-    <header><BrandMark /></header>
+  return <div className="site-auth-simple zw-auth">
+    <header><BrandMark /></header><AuthStory />
     <main>
       <div className="site-auth-simple-heading"><h1>Welcome back</h1><p>Log in to your ZAMERIA account.</p></div>
       {error && <p className="site-auth-error" role="alert">{error}</p>}
@@ -62,7 +63,6 @@ export const LoginPage: React.FC = () => {
       </form>
       <p className="site-auth-switch">New to ZAMERIA? <a href={authSwitchURL('/get-started', clientReady ? search : '')}>Create an account</a></p>
     </main>
-    <footer>© {new Date().getFullYear()} ZAMERIA</footer>
   </div>;
 };
 

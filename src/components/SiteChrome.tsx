@@ -25,7 +25,7 @@ export function SiteHeader() {
   return (
     <>
       <header
-        className="hm-header"
+        className="hm-header zw-header"
         onKeyDown={(event) => {
           if (event.key === "Escape") {
             setOpen(false);
@@ -37,9 +37,8 @@ export function SiteHeader() {
           <BrandMark />
           <nav aria-label="Main navigation" className="hm-desktop-nav">
             <a href="/#product">Product</a>
-            <a href="/#industries">Solutions</a>
             <a href="/#how-it-works">How it works</a>
-            <a href="/pricing">Pricing</a>
+            <a href="/#pricing">Pricing</a>
           </nav>
           <div className="hm-nav-actions">
             <a
@@ -77,9 +76,8 @@ export function SiteHeader() {
           >
             {[
               ["Product", "/#product"],
-              ["Solutions", "/#industries"],
               ["How it works", "/#how-it-works"],
-              ["Pricing", "/pricing"],
+              ["Pricing", "/#pricing"],
               [
                 isAuthenticated ? "Your account" : "Log in",
                 isAuthenticated ? "/account" : "/login",
@@ -108,83 +106,5 @@ export function SiteHeader() {
 }
 
 export function SiteFooter() {
-  return (
-    <footer className="hm-footer">
-      <div className="hm-wrap">
-        <div className="hm-footer-top">
-          <div>
-            <BrandMark light />
-            <p>
-              Your shop and WooCommerce.
-              <br />
-              Working together.
-            </p>
-            <a href="mailto:hello@zameria.co">
-              hello@zameria.co <ArrowUpRight size={14} />
-            </a>
-          </div>
-          <div>
-            <span>THE PRODUCT</span>
-            <a href="/woocommerce-pos">Point of sale</a>
-            <a href="/woocommerce-inventory-sync">Inventory sync</a>
-            <a href="/woocommerce-retail-pos">Connected retail</a>
-            <a href="/hardware-compatibility">Hardware compatibility</a>
-          </div>
-          <div>
-            <span>EXPLORE</span>
-            <a href="/#industries">Your industry</a>
-            <a href="/pricing">Pricing</a>
-            <a href="/#how-it-works">Getting started</a>
-            <a href="/#faq">Common questions</a>
-            <a href="/alternatives">Compare your options</a>
-          </div>
-          <div>
-            <span>YOUR NEXT STEP</span>
-            <a href="/get-started">
-              Start your free trial <ArrowUpRight size={13} />
-            </a>
-            <a href="/login">Merchant login</a>
-            <a
-              href="https://pos.zameria.co"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Open your POS <ArrowUpRight size={13} />
-            </a>
-            <a href="/api/plugin/download">
-              Download the plugin <ArrowDown size={13} />
-            </a>
-          </div>
-        </div>
-        <div className="hm-footer-bottom">
-          <span>
-            © {new Date().getFullYear()} ZAMERIA. Your store, connected.
-          </span>
-          <div>
-            <a href="/terms">Terms</a>
-            <a href="/privacy">Privacy</a>
-            <a href="/refunds">Refunds</a>
-            <a
-              href="https://instagram.com/zameriahq"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Instagram <ArrowUpRight size={12} />
-            </a>
-            <a
-              href="https://linkedin.com/company/zameria"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              LinkedIn <ArrowUpRight size={12} />
-            </a>
-            <a href="mailto:hello@zameria.co">
-              Get in touch <ArrowUpRight size={12} />
-            </a>
-          </div>
-        </div>
-
-      </div>
-    </footer>
-  );
+  return <footer className="zw-footer"><div className="zw-container"><div className="zw-footer-grid"><div className="zw-footer-brand"><BrandMark light /><p>Point of sale for your shop.<br />Connected to WooCommerce.</p><a href="mailto:hello@zameria.co">hello@zameria.co <ArrowUpRight size={14} /></a></div><div><h2>Product</h2><a href="/woocommerce-pos">Point of sale</a><a href="/woocommerce-inventory-sync">Inventory sync</a><a href="/woocommerce-retail-pos">Connected retail</a><a href="/hardware-compatibility">Hardware & setup</a><a href="/solutions/offline-pos">Offline selling</a></div><div id="industries"><h2>Retail guides</h2><a href="/industries/beauty">Beauty & skincare</a><a href="/industries/fashion">Fashion & accessories</a><a href="/industries/supermarkets">Groceries</a><a href="/industries/electronics">Electronics</a><a href="/alternatives">Compare your options</a></div><div><h2>Your account</h2><a href="/get-started">Start your free trial</a><a href="/login">Merchant login</a><a href="https://pos.zameria.co" target="_blank" rel="noopener noreferrer">Open your POS <ArrowUpRight size={12} /></a><a href="/api/plugin/download">Download the plugin <ArrowDown size={12} /></a><a href="mailto:hello@zameria.co">Get support</a></div></div><div className="zw-footer-bottom"><span>© {new Date().getFullYear()} ZAMERIA</span><nav aria-label="Legal and social links"><a href="/terms">Terms</a><a href="/privacy">Privacy</a><a href="/refunds">Refunds</a><a href="https://instagram.com/zameriahq" target="_blank" rel="noopener noreferrer">Instagram</a><a href="https://www.linkedin.com/company/zameria" target="_blank" rel="noopener noreferrer">LinkedIn</a></nav></div></div></footer>;
 }
